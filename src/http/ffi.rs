@@ -209,7 +209,7 @@ pub extern "C" fn redirectionio_request_create(
     let headers = header_map_to_http_headers(header_map);
 
     for header in headers {
-        request.add_header(header.name, header.value, config.ignore_header_case);
+        request.add_header(header.name, header.value, false);
     }
 
     Box::into_raw(Box::new(request))

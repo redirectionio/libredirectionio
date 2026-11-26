@@ -126,7 +126,7 @@ impl Request {
         );
 
         for header in &example.headers {
-            request.add_header(header.name.clone(), header.value.clone(), router_config.ignore_header_case);
+            request.add_header(header.name.clone(), header.value.clone(), false);
         }
 
         if let Some(ip) = &example.ip_address {
@@ -148,19 +148,6 @@ impl Request {
         };
 
         let path_and_query_skipped = PathAndQueryWithSkipped::from_config(config, original_url);
-        let mut headers = Vec::new();
-
-        for header in &request.headers {
-            headers.push(Header {
-                name: header.name.clone(),
-                value: if config.ignore_header_case {
-                    header.value.to_lowercase()
-                } else {
-                    header.value.clone()
-                },
-            });
-        }
-
         Request {
             path_and_query_skipped,
             path_and_query: Some(original_url.to_string()),
@@ -173,7 +160,9 @@ impl Request {
             }),
             scheme: request.scheme.clone(),
             method: request.method.clone(),
-            headers,
+            // Kept as received: the header matcher ignores their case itself, while the captcha
+            // and the variables need them untouched.
+            headers: request.headers.clone(),
             remote_addr: request.remote_addr,
             created_at: request.created_at,
             sampling_override: request.sampling_override,

@@ -1,4 +1,5 @@
 use std::{
+    borrow::Cow,
     collections::{BTreeMap, BTreeSet, HashSet},
     sync::Arc,
 };
@@ -147,7 +148,10 @@ impl<T> HeaderMatcher<T> {
                 match execute_conditions.get(condition) {
                     None => {
                         // Execute condition
-                        let result = condition.condition.match_value(request, condition.header_name.as_str());
+                        let result =
+                            condition
+                                .condition
+                                .match_value(request, condition.header_name.as_str(), self.config.ignore_header_case);
 
                         // Save result
                         execute_conditions.insert(condition.clone(), result);
@@ -183,7 +187,10 @@ impl<T> HeaderMatcher<T> {
                 match execute_conditions.get(condition) {
                     None => {
                         // Execute condition
-                        let result = condition.condition.match_value(request, condition.header_name.as_str());
+                        let result =
+                            condition
+                                .condition
+                                .match_value(request, condition.header_name.as_str(), self.config.ignore_header_case);
                         matched = matched && result;
 
                         // Save result (only if executed to mimic cache behavior)
@@ -259,80 +266,28 @@ impl<T> HeaderMatcher<T> {
 }
 
 impl ValueCondition {
-    pub fn match_value(&self, request: &Request, name: &str) -> bool {
+    /// The values of the rule are already lowercased when the case is ignored, see `Rule::headers`:
+    /// only the request is lowercased here, so that it keeps its case everywhere else.
+    pub fn match_value(&self, request: &Request, name: &str, ignore_case: bool) -> bool {
+        let mut values = request.header_values(name).into_iter().map(|value| {
+            if ignore_case {
+                Cow::Owned(value.to_lowercase())
+            } else {
+                Cow::Borrowed(value)
+            }
+        });
+
         match self {
             ValueCondition::IsNotDefined => !request.header_exists(name),
             ValueCondition::IsDefined => request.header_exists(name),
-            ValueCondition::IsEquals(str) => {
-                let values = request.header_values(name);
-                let mut result = false;
-
-                for value in values {
-                    result = result || value == str;
-                }
-
-                result
-            }
-            ValueCondition::IsNotEqualTo(str) => {
-                let values = request.header_values(name);
-                let mut result = true;
-
-                for value in values {
-                    result = result && value != str;
-                }
-
-                result
-            }
-            ValueCondition::Contains(str) => {
-                let values = request.header_values(name);
-                let mut result = false;
-
-                for value in values {
-                    result = result || value.contains(str.as_str());
-                }
-
-                result
-            }
-            ValueCondition::DoesNotContain(str) => {
-                let values = request.header_values(name);
-                let mut result = true;
-
-                for value in values {
-                    result = result && !value.contains(str.as_str());
-                }
-
-                result
-            }
-            ValueCondition::EndsWith(str) => {
-                let values = request.header_values(name);
-                let mut result = false;
-
-                for value in values {
-                    result = result || value.ends_with(str.as_str());
-                }
-
-                result
-            }
-            ValueCondition::StartsWith(str) => {
-                let values = request.header_values(name);
-                let mut result = false;
-
-                for value in values {
-                    result = result || value.starts_with(str.as_str());
-                }
-
-                result
-            }
-            ValueCondition::MatchRegex(regex) => {
-                let values = request.header_values(name);
-                let mut result = false;
-
-                for header_value in values {
-                    result = result || regex.is_match(header_value);
-                }
-
-                result
-            }
+            ValueCondition::IsEquals(str) => values.any(|value| value == str.as_str()),
+            ValueCondition::IsNotEqualTo(str) => values.all(|value| value != str.as_str()),
+            ValueCondition::Contains(str) => values.any(|value| value.contains(str.as_str())),
+            ValueCondition::DoesNotContain(str) => values.all(|value| !value.contains(str.as_str())),
+            ValueCondition::EndsWith(str) => values.any(|value| value.ends_with(str.as_str())),
+            ValueCondition::StartsWith(str) => values.any(|value| value.starts_with(str.as_str())),
+            // Compiled case insensitive when the case is ignored.
+            ValueCondition::MatchRegex(regex) => request.header_values(name).into_iter().any(|value| regex.is_match(value)),
         }
     }
 

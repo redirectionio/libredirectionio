@@ -295,3 +295,16 @@ fn without_secret_no_challenge_is_served() {
     assert_eq!(action.get_status_code(0, None), 0);
     assert!(action.get_log_tags(200, None).is_empty());
 }
+
+#[test]
+fn the_rule_lets_a_cleared_browser_through_the_agent() {
+    // The agent and the modules match on the request rebuilt with the router config, which
+    // must keep the case of the cookie and the user agent even when the header case is ignored.
+    let router = router();
+    let challenged = router.rebuild_request(&request("192.0.2.10", USER_AGENT, None));
+    let cookie = solve(&challenge(&config(), &challenged), r#"{"v":1}"#, 8);
+    let request = router.rebuild_request(&request("192.0.2.10", USER_AGENT, Some(&cookie)));
+    let mut action = action_from(&router, &request);
+
+    assert_eq!(action.get_status_code(0, None), 0);
+}
