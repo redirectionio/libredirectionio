@@ -28,21 +28,20 @@ default = ["compress", "router"]
 compress = ["dep:brotli", "dep:flate2"]
 router = []
 dot = ["dep:dot_graph"]
-wasmbind = []
+wasmbind = ["dep:wasm-bindgen", "dep:wasm-tracing", "chrono/wasmbind", "getrandom/wasm_js"]
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-chrono = { version = "0.4.45", features = ["serde", "wasmbind"] }
 futures-util = { version = "0.3.32", default-features = false }
-getrandom = { version = "0.4.2", features = ["wasm_js"] }
+getrandom = "0.4.2"
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.150"
-wasm-bindgen = "0.2.123"
-wasm-tracing = "2.1.0"
+wasm-bindgen = { version = "0.2.123", optional = true }
+wasm-tracing = { version = "2.1.0", optional = true }
 
 [dependencies]
 base64 = "0.23.1"
 brotli = { version = "9.0.0", optional = true }
-chrono = { version = "0.4.45", features = ["serde"] }
+chrono = { version = "0.4.45", default-features = false, features = ["now", "serde"] }
 cidr = { version = "0.3.2", features = ["serde"] }
 dot_graph = { version = "0.2.3", optional = true }
 flate2 = { version = "1.1.9", optional = true }
@@ -87,9 +86,3 @@ harness = false
 [[bench]]
 name = "string_alloc_benchmark"
 harness = false
-
-[dependencies.web-sys]
-version = "0.3.100"
-features = [
-    "console",
-]

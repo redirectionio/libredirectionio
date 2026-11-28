@@ -1,5 +1,6 @@
 ## Unreleased
 
+* [wasm] The JavaScript dependencies (`wasm-bindgen`, `wasm-tracing`, `chrono/wasmbind`, `getrandom/wasm_js`) are only pulled by the `wasmbind` feature, so that the library runs in a non-JS wasm runtime - such an embedder provides its own randomness source, for instance getrandom's `custom` backend; `web-sys` is no longer a dependency
 * [ffi] Add `redirectionio_trusted_proxies_contains()`, which tells whether an address is one of the trusted proxies
 * [http] Add `fingerprints` to `Request` and `Log`: the `tls` (JA4), `tcp` (p0f signature) and `http2` (Akamai format) fingerprints of the client connection, set with `Request::set_fingerprint()`, `redirectionio_request_set_fingerprint()` or the wasm `Request.set_fingerprint()` by the integration which can read them - an unknown name, an empty value, or one longer than 256 bytes or not printable ASCII is ignored
 * [api] Add `client_ip` to `Log`: the request remote address, as resolved from the trusted proxies by `redirectionio_request_set_forwarded()` or `Request::set_remote_ip()`
