@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::api::{DateTimeConstraint, Header, IpConstraint};
+use crate::api::{ClientTypologyConstraint, DateTimeConstraint, Header, IpConstraint};
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Source {
@@ -21,4 +21,6 @@ pub struct Source {
     pub sampling: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub weekdays: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub client_typology: Option<Vec<ClientTypologyConstraint>>,
 }

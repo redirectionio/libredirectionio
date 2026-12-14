@@ -32,7 +32,7 @@ fn test_{{ name }}_{{ loop.index }}() {
 
     let router = setup_{{ name }}();
     let default_config = RouterConfig::default();
-    let{% if test.headers or test.datetime %} mut{% endif %} request = Request::new(PathAndQueryWithSkipped::from_config(&default_config, r#"{{ test.uri }}"#), r#"{{ test.uri }}"#.to_string(),
+    let{% if test.headers or test.datetime or test.client_typology %} mut{% endif %} request = Request::new(PathAndQueryWithSkipped::from_config(&default_config, r#"{{ test.uri }}"#), r#"{{ test.uri }}"#.to_string(),
     {%- if test.host -%}Some(r#"{{ test.host }}"#.to_string()){% else %}None{%- endif -%},
     {%- if test.scheme -%}Some(r#"{{ test.scheme }}"#.to_string()){% else %}None{%- endif -%},
     {%- if test.method -%}Some(r#"{{ test.method }}"#.to_string()){% else %}None{%- endif -%},
@@ -43,6 +43,9 @@ fn test_{{ name }}_{{ loop.index }}() {
     {% for header in test.headers %}
     request.add_header(r#"{{ header.name }}"#.to_string(), r#"{{ header.value }}"#.to_string(), false);
     {%- endfor -%}
+    {%- endif %}
+    {%- if test.client_typology %}
+    request.enrichment = Some(serde_json::from_str(r#"{"client_typology": {"version": "", "common": "", "scores": {{ test.client_typology | json_encode() }}}}"#).expect("cannot deserialize"));
     {%- endif %}
     {% if test.datetime %}
     request.set_created_at(Some(r#"{{ test.datetime }}"#.to_string()));

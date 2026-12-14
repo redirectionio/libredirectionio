@@ -1,5 +1,6 @@
 mod body_filter;
 mod captcha;
+mod client_typology;
 mod date_time;
 mod examples;
 #[cfg(feature = "router")]
@@ -32,6 +33,7 @@ pub use body_filter::{BodyFilter, HTMLBodyFilter, HTMLBodyFilterInnerLegacy, Tex
 pub use captcha::{
     Captcha, CaptchaProvider, DEFAULT_CAPTCHA_COOKIE_NAME, DEFAULT_CAPTCHA_DIFFICULTY, DEFAULT_CAPTCHA_TTL, MAX_CAPTCHA_DIFFICULTY,
 };
+pub use client_typology::ClientTypologyConstraint;
 pub use date_time::DateTimeConstraint;
 pub use examples::Example;
 #[cfg(feature = "router")]

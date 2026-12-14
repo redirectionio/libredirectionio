@@ -155,6 +155,8 @@ struct Source {
     exclude_response_status_codes: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     sampling: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    client_typology: Option<serde_yaml::Value>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -269,6 +271,8 @@ struct RuleTest {
     log_tags: Option<Vec<String>>,
     backend_request_headers: Option<Vec<RuleTestHeader>>,
     sampling_override: Option<bool>,
+    /// The score of each client typology of the request, as the agent gives it.
+    client_typology: Option<std::collections::BTreeMap<String, u8>>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]

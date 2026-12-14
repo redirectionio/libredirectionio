@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use super::super::{
     Route, RouterConfig, Trace,
-    request_matcher::PathAndQueryMatcher,
+    request_matcher::ClientTypologyMatcher,
     route_datetime::RouteDateTime,
     route_time::RouteTime,
     route_weekday::RouteWeekday,
@@ -21,9 +21,9 @@ use crate::http::Request;
 
 #[derive(Debug, Clone)]
 pub struct DateTimeMatcher<T> {
-    any_datetime: PathAndQueryMatcher<T>,
+    any_datetime: ClientTypologyMatcher<T>,
     conditions: BTreeSet<DateTimeCondition>,
-    condition_groups: BTreeMap<BTreeSet<DateTimeCondition>, PathAndQueryMatcher<T>>,
+    condition_groups: BTreeMap<BTreeSet<DateTimeCondition>, ClientTypologyMatcher<T>>,
     count: usize,
     config: Arc<RouterConfig>,
 }
@@ -40,7 +40,7 @@ pub enum DateTimeCondition {
 impl<T> DateTimeMatcher<T> {
     pub fn new(config: Arc<RouterConfig>) -> Self {
         DateTimeMatcher {
-            any_datetime: PathAndQueryMatcher::new(config.clone()),
+            any_datetime: ClientTypologyMatcher::new(config.clone()),
             conditions: BTreeSet::new(),
             condition_groups: BTreeMap::new(),
             count: 0,
@@ -83,7 +83,7 @@ impl<T> DateTimeMatcher<T> {
 
         if !self.condition_groups.contains_key(&condition_group) {
             self.condition_groups
-                .insert(condition_group.clone(), PathAndQueryMatcher::new(self.config.clone()));
+                .insert(condition_group.clone(), ClientTypologyMatcher::new(self.config.clone()));
         }
 
         let matcher = self.condition_groups.get_mut(&condition_group).unwrap();

@@ -5,6 +5,7 @@ use serde::Serialize;
 use super::{
     request_matcher::{DateTimeCondition, HeaderValueCondition},
     route::Route,
+    route_client_typology::RouteClientTypology,
 };
 
 #[derive(Serialize, Debug, Clone)]
@@ -33,6 +34,7 @@ pub enum TraceInfo<T> {
     HostRegex,
     Ip { request: String, against: String },
     DateTimeGroup { conditions: Vec<TraceInfoDateTimeCondition> },
+    ClientTypologyGroup { conditions: Vec<TraceInfoClientTypologyCondition> },
     Method { request: String, against: Option<String> },
     ExcludeMethods { request: String, against: Option<Vec<String>> },
     HeaderGroup { conditions: Vec<TraceInfoHeaderCondition> },
@@ -48,6 +50,13 @@ pub struct TraceInfoHeaderCondition {
     pub name: String,
     pub condition: HeaderValueCondition,
     pub cached: bool,
+}
+
+#[derive(Serialize, Debug, Clone)]
+pub struct TraceInfoClientTypologyCondition {
+    /// `None` when an earlier condition of the group already failed.
+    pub result: Option<bool>,
+    pub condition: RouteClientTypology,
 }
 
 #[derive(Serialize, Debug, Clone)]

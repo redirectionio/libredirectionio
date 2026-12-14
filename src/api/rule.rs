@@ -12,7 +12,7 @@ use crate::{
     },
     http::Request,
     marker::{Marker as RouteMarker, MarkerString, StaticOrDynamic, Transform},
-    router::{IntoRoute, Route, RouteDateTime, RouteHeader, RouteHeaderKind, RouteIp, RouteTime, RouteWeekday},
+    router::{IntoRoute, Route, RouteClientTypology, RouteDateTime, RouteHeader, RouteHeaderKind, RouteIp, RouteTime, RouteWeekday},
     router_config::RouterConfig,
 };
 
@@ -210,6 +210,14 @@ impl Rule {
         if route_times.is_empty() { None } else { Some(route_times) }
     }
 
+    fn route_client_typology(&self) -> Option<Vec<RouteClientTypology>> {
+        self.source
+            .client_typology
+            .as_ref()
+            .filter(|constraints| !constraints.is_empty())
+            .map(|constraints| constraints.iter().map(RouteClientTypology::from_constraint).collect())
+    }
+
     fn route_weekdays(&self) -> Option<RouteWeekday> {
         if let Some(source_weekdays) = self.source.weekdays.as_ref() {
             return RouteWeekday::from_weekdays(source_weekdays);
@@ -313,6 +321,8 @@ impl IntoRoute<Rule> for Rule {
             captcha.secret.clone_from(&config.captcha_secret);
         }
 
+        let client_typology = self.route_client_typology();
+
         Route::new(
             self.source.methods.clone(),
             self.source.exclude_methods,
@@ -332,5 +342,6 @@ impl IntoRoute<Rule> for Rule {
             0 - self.rank as i64,
             self,
         )
+        .with_client_typology(client_typology)
     }
 }

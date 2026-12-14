@@ -1,5 +1,6 @@
 pub mod request_matcher;
 mod route;
+mod route_client_typology;
 mod route_datetime;
 mod route_header;
 mod route_ip;
@@ -17,6 +18,7 @@ use std::{
 use dot_graph::{Edge, Graph, Kind, Node};
 pub use request_matcher::{DateTimeMatcher, HostMatcher, IpMatcher, MethodMatcher, PathAndQueryMatcher, SchemeMatcher};
 pub use route::{IntoRoute, Route};
+pub use route_client_typology::{ClientTypologyScores, RouteClientTypology};
 pub use route_datetime::RouteDateTime;
 pub use route_header::{RouteHeader, RouteHeaderKind};
 pub use route_ip::RouteIp;

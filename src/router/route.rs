@@ -6,7 +6,10 @@ use std::{cmp::Ordering, collections::HashMap, fmt::Debug};
 use dot_graph::{Graph, Node as GraphNode};
 use serde::Serialize;
 
-use super::{RouteHeader, route_datetime::RouteDateTime, route_ip::RouteIp, route_time::RouteTime, route_weekday::RouteWeekday};
+use super::{
+    RouteHeader, route_client_typology::RouteClientTypology, route_datetime::RouteDateTime, route_ip::RouteIp, route_time::RouteTime,
+    route_weekday::RouteWeekday,
+};
 #[cfg(feature = "dot")]
 use crate::dot::DotBuilder;
 use crate::{http::Request, marker::StaticOrDynamic, router::RouterConfig};
@@ -24,6 +27,7 @@ pub struct Route<T> {
     datetime: Option<Vec<RouteDateTime>>,
     time: Option<Vec<RouteTime>>,
     weekdays: Option<RouteWeekday>,
+    client_typology: Option<Vec<RouteClientTypology>>,
     id: String,
     priority: i64,
 }
@@ -57,9 +61,19 @@ impl<T> Route<T> {
             datetime,
             time,
             weekdays,
+            client_typology: None,
             id,
             priority,
         }
+    }
+
+    pub fn with_client_typology(mut self, client_typology: Option<Vec<RouteClientTypology>>) -> Self {
+        self.client_typology = client_typology;
+        self
+    }
+
+    pub fn client_typology(&self) -> Option<&Vec<RouteClientTypology>> {
+        self.client_typology.as_ref()
     }
 
     pub fn handler(&self) -> &T {
