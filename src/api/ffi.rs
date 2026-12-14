@@ -55,7 +55,8 @@ pub extern "C" fn redirectionio_api_create_log_in_json(
         Some(proxy_response_time as u128),
         client_ip,
     )
-    .with_tags(action.map(|a| a.get_log_tags(code, None)).unwrap_or_default());
+    .with_tags(action.map(|a| a.get_log_tags(code, None)).unwrap_or_default())
+    .with_enrichment(action.and_then(|a| a.enrichment().cloned()));
 
     let log_serialized = match json_encode(&log) {
         Err(_) => return null(),

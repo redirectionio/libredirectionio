@@ -360,6 +360,8 @@ pub unsafe extern "C" fn redirectionio_request_set_forwarded(
         unsafe { &*(trusted_proxies.0 as *mut Config) }
     };
 
+    request.peer_addr = Some(remote_addr.addr);
+
     let trusted = Trusted::from(remote_addr.addr, request, config);
 
     let remote_ip = trusted.ip();

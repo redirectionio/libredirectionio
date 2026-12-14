@@ -8,7 +8,9 @@ use serde::{Deserialize, Serialize};
 use trusted_proxies::RequestInformation;
 use url::form_urlencoded::parse as parse_query;
 
-use super::{fingerprints::Fingerprints, header::Header, host::without_default_port, query::PathAndQueryWithSkipped};
+use super::{
+    enrichment::Enrichment, fingerprints::Fingerprints, header::Header, host::without_default_port, query::PathAndQueryWithSkipped,
+};
 #[cfg(feature = "router")]
 use crate::api::Example;
 #[cfg(feature = "router")]
@@ -33,6 +35,11 @@ pub struct Request {
     pub sampling_override: Option<bool>,
     #[serde(default, skip_serializing_if = "Fingerprints::is_empty")]
     pub fingerprints: Fingerprints,
+    /// The address of the connection, before the trusted proxies are peeled off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub peer_addr: Option<IpAddr>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub enrichment: Option<Enrichment>,
 }
 
 impl FromStr for Request {
@@ -78,6 +85,8 @@ impl Request {
             created_at: Some(Utc::now()),
             sampling_override,
             fingerprints: Fingerprints::default(),
+            peer_addr: None,
+            enrichment: None,
         }
     }
 
@@ -102,6 +111,8 @@ impl Request {
             created_at: Some(Utc::now()),
             sampling_override,
             fingerprints: Fingerprints::default(),
+            peer_addr: None,
+            enrichment: None,
         }
     }
 
@@ -167,6 +178,8 @@ impl Request {
             created_at: request.created_at,
             sampling_override: request.sampling_override,
             fingerprints: request.fingerprints.clone(),
+            peer_addr: request.peer_addr,
+            enrichment: request.enrichment.clone(),
         }
     }
 

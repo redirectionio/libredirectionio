@@ -43,7 +43,7 @@ use crate::{
     },
     api::{BodyFilter, HeaderFilter, Peer, TextAction, TextBodyFilter, VariableValue},
     filter::{FilterBodyAction, FilterHeaderAction},
-    http::Header,
+    http::{Enrichment, Header},
     marker::StaticOrDynamic,
 };
 
@@ -81,6 +81,9 @@ pub struct Action {
     agent_protocol_version_major: u8,
     #[serde(default)]
     agent_protocol_version_minor: u8,
+    /// Given back by the agent for the log of the request.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    enrichment: Option<Enrichment>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -127,6 +130,7 @@ impl Default for Action {
             variables: Vec::new(),
             agent_protocol_version_major: 0,
             agent_protocol_version_minor: 0,
+            enrichment: None,
         }
     }
 }
@@ -141,6 +145,14 @@ impl Action {
     pub fn set_agent_protocol_version(&mut self, major: u8, minor: u8) {
         self.agent_protocol_version_major = major;
         self.agent_protocol_version_minor = minor;
+    }
+
+    pub fn set_enrichment(&mut self, enrichment: Option<Enrichment>) {
+        self.enrichment = enrichment;
+    }
+
+    pub fn enrichment(&self) -> Option<&Enrichment> {
+        self.enrichment.as_ref()
     }
 
     /// Whether the agent that produced this action understands the `RULE_COUNT` command,
@@ -399,6 +411,7 @@ impl Action {
             variables: variables.into_iter().filter(|(_, value)| !value.is_response_header()).collect(),
             agent_protocol_version_major: 0,
             agent_protocol_version_minor: 0,
+            enrichment: None,
         };
 
         (

@@ -58,6 +58,8 @@ impl Request {
                 created_at: Some(Utc::now()),
                 sampling_override: None,
                 fingerprints: Default::default(),
+                peer_addr: None,
+                enrichment: None,
             },
         }
     }
@@ -281,7 +283,8 @@ pub fn create_log_in_json(
             .as_ref()
             .map(|a| a.get_log_tags(status_code, None))
             .unwrap_or_default(),
-    );
+    )
+    .with_enrichment(action.action.as_ref().and_then(|a| a.enrichment().cloned()));
 
     match json_encode(&log) {
         Err(_) => "".to_string(),

@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::http::{Addr, Fingerprints, Header, Request};
+use crate::http::{Addr, Enrichment, Fingerprints, Header, Request};
 
 /// The only request headers a log carries: cookies and credentials travel in headers too.
 const LOGGED_HEADERS: [&str; 4] = ["accept", "accept-language", "accept-encoding", "from"];
@@ -27,6 +27,8 @@ pub struct Log {
     proxy_duration: Option<u128>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     tags: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    enrichment: Option<Enrichment>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -91,6 +93,7 @@ impl Log {
             match_duration: None,
             proxy_duration: None,
             tags: Vec::new(),
+            enrichment: None,
         }
     }
 
@@ -195,12 +198,22 @@ impl Log {
             match_duration,
             proxy_duration,
             tags: Vec::new(),
+            enrichment: None,
         }
     }
 
     pub fn with_tags(mut self, tags: Vec<String>) -> Self {
         self.tags = tags;
         self
+    }
+
+    pub fn with_enrichment(mut self, enrichment: Option<Enrichment>) -> Self {
+        self.enrichment = enrichment;
+        self
+    }
+
+    pub fn enrichment(&self) -> Option<&Enrichment> {
+        self.enrichment.as_ref()
     }
 }
 
@@ -386,6 +399,60 @@ mod tests {
         assert_eq!(
             json["from"]["fingerprints"],
             serde_json::json!({"tls": "t13d1516h2_8daaf6152771_e5627efa2ab1"})
+        );
+    }
+
+    fn enriched_action() -> String {
+        let mut action = crate::action::Action::default();
+        action.set_enrichment(Some(crate::http::Enrichment {
+            client_typology: Some(crate::http::ClientTypologyEnrichment {
+                version: "v1".to_string(),
+                common: "hash".to_string(),
+                top: Some("search_engine".to_string()),
+                scores: [("search_engine".to_string(), 230)].into(),
+            }),
+        }));
+
+        serde_json::to_string(&action).unwrap()
+    }
+
+    #[test]
+    fn the_log_carries_the_enrichment_the_agent_gave_back() {
+        let request: Request = "/page".parse().unwrap();
+        let action: crate::action::Action = serde_json::from_str(&enriched_action()).unwrap();
+
+        let log = Log::from_proxy(&request, 200, &[], vec![], "proxy", 0, 0, None, "").with_enrichment(action.enrichment().cloned());
+        let json = serde_json::to_value(&log).unwrap();
+
+        assert_eq!(json["enrichment"]["client_typology"]["top"], "search_engine");
+        assert_eq!(json["enrichment"]["client_typology"]["scores"]["search_engine"], 230);
+        assert_eq!(json["from"]["url"], "/page");
+    }
+
+    #[test]
+    fn an_action_of_an_older_agent_leaves_the_log_as_it_was() {
+        let request: Request = "/page".parse().unwrap();
+        let action: crate::action::Action =
+            serde_json::from_str(&serde_json::to_string(&crate::action::Action::default()).unwrap()).unwrap();
+
+        let log = Log::from_proxy(&request, 200, &[], vec![], "proxy", 0, 0, None, "").with_enrichment(action.enrichment().cloned());
+
+        assert!(action.enrichment().is_none());
+        assert!(!serde_json::to_string(&log).unwrap().contains("enrichment"));
+    }
+
+    /// What an older module does with the enrichment, which it does not know.
+    #[test]
+    fn an_action_is_read_whatever_fields_it_does_not_know() {
+        let mut action: serde_json::Value = serde_json::from_str(&enriched_action()).unwrap();
+        action["enrichment"]["a_later_enrichment"] = serde_json::json!({"key": 1});
+        action["a_later_field"] = serde_json::json!([1, 2]);
+
+        let action: crate::action::Action = serde_json::from_value(action).unwrap();
+
+        assert_eq!(
+            action.enrichment().unwrap().client_typology.as_ref().unwrap().scores["search_engine"],
+            230
         );
     }
 }
