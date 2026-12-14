@@ -1,5 +1,6 @@
 ## Unreleased
 
+* [api] Add `client_typology` to `Example`: the score of each client typology of the request, on 0..=255, for an example to be tested against the rules on the client typology
 * [router] Add the `client_typology` rule trigger (`source.client_typology`): the rule only matches a request whose score for a client typology, on 0..=255, is strictly greater (`greater_than`) or lower (`lower_than`) than a threshold; the scores are read from the enrichment of the request (`Request::enrichment`), and the trace tells which constraint held (`client_typology_group`); a rule test gives them with `client_typology` - without them, or with a constraint this version does not know, the rule never matches
 * [http] Add `peer_addr` to `Request`: the address of the connection, before the trusted proxies are peeled off, as given to `redirectionio_request_set_forwarded()`
 * [api] Add `enrichment` to `Request`, `Action` and `Log`: what the agent learns of a request when matching it - for now its client typology - given back with the action, so that the log of the request carries it (`Log::with_enrichment()`, and from the action given to `redirectionio_api_create_log_in_json()` or the wasm `create_log_in_json()`); a module that does not know it ignores it

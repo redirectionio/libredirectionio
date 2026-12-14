@@ -9,7 +9,11 @@ use trusted_proxies::RequestInformation;
 use url::form_urlencoded::parse as parse_query;
 
 use super::{
-    enrichment::Enrichment, fingerprints::Fingerprints, header::Header, host::without_default_port, query::PathAndQueryWithSkipped,
+    enrichment::{ClientTypologyEnrichment, Enrichment},
+    fingerprints::Fingerprints,
+    header::Header,
+    host::without_default_port,
+    query::PathAndQueryWithSkipped,
 };
 #[cfg(feature = "router")]
 use crate::api::Example;
@@ -147,6 +151,13 @@ impl Request {
         if let Some(datetime) = &example.datetime {
             request.set_created_at(Some(datetime.to_string()));
         }
+
+        request.enrichment = example.client_typology.as_ref().map(|scores| Enrichment {
+            client_typology: Some(ClientTypologyEnrichment {
+                scores: scores.clone(),
+                ..Default::default()
+            }),
+        });
 
         Ok(request)
     }

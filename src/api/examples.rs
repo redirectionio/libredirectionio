@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
@@ -18,6 +20,9 @@ pub struct Example {
     pub response_body: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub sampling_override: Option<bool>,
+    /// The score of each client typology of the request, on 0..=255, as the agent would give it.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub client_typology: Option<BTreeMap<String, u8>>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]

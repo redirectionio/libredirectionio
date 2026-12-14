@@ -104,6 +104,36 @@ mod tests {
     }
 
     #[test]
+    fn an_example_gives_the_scores_of_its_request() {
+        let router = router(r#"[{"greater_than": {"typology": "ai_crawler", "score": 178}}]"#);
+        let example = |scores: Option<ClientTypologyScores>| {
+            let example: crate::api::Example = serde_json::from_value(serde_json::json!({
+                "url": "/page",
+                "method": null,
+                "ip_address": null,
+                "response_status_code": null,
+                "must_match": true,
+                "unit_ids_applied": null,
+                "client_typology": scores,
+            }))
+            .unwrap();
+
+            Request::from_example(&router.config, &example).unwrap()
+        };
+
+        assert_eq!(
+            router.match_request(&example(Some([("ai_crawler".to_string(), 200)].into()))).len(),
+            1
+        );
+        assert!(
+            router
+                .match_request(&example(Some([("ai_crawler".to_string(), 100)].into())))
+                .is_empty()
+        );
+        assert!(router.match_request(&example(None)).is_empty());
+    }
+
+    #[test]
     fn the_trace_tells_which_constraint_failed() {
         let router =
             router(r#"[{"lower_than": {"typology": "ai_crawler", "score": 50}}, {"greater_than": {"typology": "human", "score": 10}}]"#);

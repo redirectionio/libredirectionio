@@ -210,6 +210,7 @@ mod tests {
             response_headers: vec![],
             response_body: None,
             sampling_override: None,
+            client_typology: None,
         }
     }
 
