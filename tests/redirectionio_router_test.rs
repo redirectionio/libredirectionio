@@ -10755,6 +10755,233 @@ fn test_rule_any_host_no_match_2() {
     assert_eq!(action.should_log_request(true, response_status_code, None), true);
 }
 
+fn setup_rule_client_typology_trigger() -> Router<Rule> {
+    let config: RouterConfig = serde_json::from_str(r#"{"always_match_any_host":false,"ignore_all_query_parameters":false,"ignore_header_case":false,"ignore_host_case":false,"ignore_marketing_query_params":true,"ignore_path_and_query_case":false,"ignore_query_param_order":true,"marketing_query_params":["utm_source","utm_medium","utm_campaign","utm_term","utm_content"],"pass_marketing_query_params_to_target":true}"#).expect("cannot deserialize");
+    let mut router = Router::<Rule>::from_config(config);
+
+    let route_1: Rule = serde_json::from_str(r#"{"id":"rule-client-typology-trigger-greater-than","rank":0,"source":{"client_typology":[{"greater_than":{"score":153,"typology":"ai_crawler"}}],"path":"/crawler"},"status_code":302,"target":"/bar"}"#).expect("cannot deserialize");
+    router.insert(route_1);
+
+    let route_2: Rule = serde_json::from_str(r#"{"id":"rule-client-typology-trigger-less-than","rank":0,"source":{"client_typology":[{"lower_than":{"score":51,"typology":"human"}}],"path":"/human"},"status_code":302,"target":"/bar"}"#).expect("cannot deserialize");
+    router.insert(route_2);
+
+    let route_3: Rule = serde_json::from_str(r#"{"id":"rule-client-typology-trigger-several-constraints","rank":0,"source":{"client_typology":[{"greater_than":{"score":153,"typology":"ai_crawler"}},{"lower_than":{"score":51,"typology":"human"}}],"path":"/both"},"status_code":302,"target":"/bar"}"#).expect("cannot deserialize");
+    router.insert(route_3);
+
+    let route_4: Rule = serde_json::from_str(r#"{"id":"rule-client-typology-trigger-unknown-constraint","rank":0,"source":{"client_typology":[{"between":{"max":255,"min":0,"typology":"human"}}],"path":"/unknown"},"status_code":302,"target":"/bar"}"#).expect("cannot deserialize");
+    router.insert(route_4);
+
+    router.cache(Some(100));
+    router
+}
+
+
+#[test]
+fn test_rule_client_typology_trigger_1() {
+    let _ = tracing_subscriber::fmt::try_init();
+
+    let router = setup_rule_client_typology_trigger();
+    let default_config = RouterConfig::default();
+    let mut request = Request::new(PathAndQueryWithSkipped::from_config(&default_config, r#"/crawler"#), r#"/crawler"#.to_string(),None,None,None,None,None);
+    request.enrichment = Some(serde_json::from_str(r#"{"client_typology": {"version": "", "common": "", "scores": {"ai_crawler":154}}}"#).expect("cannot deserialize"));
+    
+    let request_configured = Request::rebuild_with_config(&router.config, &request);
+    let matched = router.match_request(&request_configured);
+    let traces = router.trace_request(&request_configured);
+    let routes_traces = Trace::<Rule>::get_routes_from_traces(&traces);
+
+    assert_eq!(!matched.is_empty(), true);
+    assert_eq!(!routes_traces.is_empty(), true);
+
+    let mut action = Action::from_routes_rule(matched, &request_configured, None);
+    let response_status_code = 0;
+
+    let action_status_code = action.get_status_code(response_status_code, None);
+    assert_eq!(action_status_code, 302);
+    let headers = action.filter_headers(Vec::new(), response_status_code, false, None);
+    assert_eq!(headers.len(), 1);
+
+    let target_header = headers.first().unwrap();
+    assert_eq!(target_header.name, "Location");
+    assert_eq!(target_header.value, r#"/bar"#);
+    assert_eq!(action.should_log_request(true, response_status_code, None), true);
+}
+
+#[test]
+fn test_rule_client_typology_trigger_2() {
+    let _ = tracing_subscriber::fmt::try_init();
+
+    let router = setup_rule_client_typology_trigger();
+    let default_config = RouterConfig::default();
+    let mut request = Request::new(PathAndQueryWithSkipped::from_config(&default_config, r#"/crawler"#), r#"/crawler"#.to_string(),None,None,None,None,None);
+    request.enrichment = Some(serde_json::from_str(r#"{"client_typology": {"version": "", "common": "", "scores": {"ai_crawler":153}}}"#).expect("cannot deserialize"));
+    
+    let request_configured = Request::rebuild_with_config(&router.config, &request);
+    let matched = router.match_request(&request_configured);
+    let traces = router.trace_request(&request_configured);
+    let routes_traces = Trace::<Rule>::get_routes_from_traces(&traces);
+
+    assert_eq!(!matched.is_empty(), false);
+    assert_eq!(!routes_traces.is_empty(), false);
+
+}
+
+#[test]
+fn test_rule_client_typology_trigger_3() {
+    let _ = tracing_subscriber::fmt::try_init();
+
+    let router = setup_rule_client_typology_trigger();
+    let default_config = RouterConfig::default();
+    let request = Request::new(PathAndQueryWithSkipped::from_config(&default_config, r#"/crawler"#), r#"/crawler"#.to_string(),None,None,None,None,None);
+    
+    let request_configured = Request::rebuild_with_config(&router.config, &request);
+    let matched = router.match_request(&request_configured);
+    let traces = router.trace_request(&request_configured);
+    let routes_traces = Trace::<Rule>::get_routes_from_traces(&traces);
+
+    assert_eq!(!matched.is_empty(), false);
+    assert_eq!(!routes_traces.is_empty(), false);
+
+}
+
+#[test]
+fn test_rule_client_typology_trigger_4() {
+    let _ = tracing_subscriber::fmt::try_init();
+
+    let router = setup_rule_client_typology_trigger();
+    let default_config = RouterConfig::default();
+    let mut request = Request::new(PathAndQueryWithSkipped::from_config(&default_config, r#"/crawler"#), r#"/crawler"#.to_string(),None,None,None,None,None);
+    request.enrichment = Some(serde_json::from_str(r#"{"client_typology": {"version": "", "common": "", "scores": {"human":255}}}"#).expect("cannot deserialize"));
+    
+    let request_configured = Request::rebuild_with_config(&router.config, &request);
+    let matched = router.match_request(&request_configured);
+    let traces = router.trace_request(&request_configured);
+    let routes_traces = Trace::<Rule>::get_routes_from_traces(&traces);
+
+    assert_eq!(!matched.is_empty(), false);
+    assert_eq!(!routes_traces.is_empty(), false);
+
+}
+
+#[test]
+fn test_rule_client_typology_trigger_5() {
+    let _ = tracing_subscriber::fmt::try_init();
+
+    let router = setup_rule_client_typology_trigger();
+    let default_config = RouterConfig::default();
+    let mut request = Request::new(PathAndQueryWithSkipped::from_config(&default_config, r#"/human"#), r#"/human"#.to_string(),None,None,None,None,None);
+    request.enrichment = Some(serde_json::from_str(r#"{"client_typology": {"version": "", "common": "", "scores": {"human":50}}}"#).expect("cannot deserialize"));
+    
+    let request_configured = Request::rebuild_with_config(&router.config, &request);
+    let matched = router.match_request(&request_configured);
+    let traces = router.trace_request(&request_configured);
+    let routes_traces = Trace::<Rule>::get_routes_from_traces(&traces);
+
+    assert_eq!(!matched.is_empty(), true);
+    assert_eq!(!routes_traces.is_empty(), true);
+
+    let mut action = Action::from_routes_rule(matched, &request_configured, None);
+    let response_status_code = 0;
+
+    let action_status_code = action.get_status_code(response_status_code, None);
+    assert_eq!(action_status_code, 302);
+    let headers = action.filter_headers(Vec::new(), response_status_code, false, None);
+    assert_eq!(headers.len(), 1);
+
+    let target_header = headers.first().unwrap();
+    assert_eq!(target_header.name, "Location");
+    assert_eq!(target_header.value, r#"/bar"#);
+    assert_eq!(action.should_log_request(true, response_status_code, None), true);
+}
+
+#[test]
+fn test_rule_client_typology_trigger_6() {
+    let _ = tracing_subscriber::fmt::try_init();
+
+    let router = setup_rule_client_typology_trigger();
+    let default_config = RouterConfig::default();
+    let mut request = Request::new(PathAndQueryWithSkipped::from_config(&default_config, r#"/human"#), r#"/human"#.to_string(),None,None,None,None,None);
+    request.enrichment = Some(serde_json::from_str(r#"{"client_typology": {"version": "", "common": "", "scores": {"human":51}}}"#).expect("cannot deserialize"));
+    
+    let request_configured = Request::rebuild_with_config(&router.config, &request);
+    let matched = router.match_request(&request_configured);
+    let traces = router.trace_request(&request_configured);
+    let routes_traces = Trace::<Rule>::get_routes_from_traces(&traces);
+
+    assert_eq!(!matched.is_empty(), false);
+    assert_eq!(!routes_traces.is_empty(), false);
+
+}
+
+#[test]
+fn test_rule_client_typology_trigger_7() {
+    let _ = tracing_subscriber::fmt::try_init();
+
+    let router = setup_rule_client_typology_trigger();
+    let default_config = RouterConfig::default();
+    let mut request = Request::new(PathAndQueryWithSkipped::from_config(&default_config, r#"/both"#), r#"/both"#.to_string(),None,None,None,None,None);
+    request.enrichment = Some(serde_json::from_str(r#"{"client_typology": {"version": "", "common": "", "scores": {"ai_crawler":200,"human":10}}}"#).expect("cannot deserialize"));
+    
+    let request_configured = Request::rebuild_with_config(&router.config, &request);
+    let matched = router.match_request(&request_configured);
+    let traces = router.trace_request(&request_configured);
+    let routes_traces = Trace::<Rule>::get_routes_from_traces(&traces);
+
+    assert_eq!(!matched.is_empty(), true);
+    assert_eq!(!routes_traces.is_empty(), true);
+
+    let mut action = Action::from_routes_rule(matched, &request_configured, None);
+    let response_status_code = 0;
+
+    let action_status_code = action.get_status_code(response_status_code, None);
+    assert_eq!(action_status_code, 302);
+    let headers = action.filter_headers(Vec::new(), response_status_code, false, None);
+    assert_eq!(headers.len(), 1);
+
+    let target_header = headers.first().unwrap();
+    assert_eq!(target_header.name, "Location");
+    assert_eq!(target_header.value, r#"/bar"#);
+    assert_eq!(action.should_log_request(true, response_status_code, None), true);
+}
+
+#[test]
+fn test_rule_client_typology_trigger_8() {
+    let _ = tracing_subscriber::fmt::try_init();
+
+    let router = setup_rule_client_typology_trigger();
+    let default_config = RouterConfig::default();
+    let mut request = Request::new(PathAndQueryWithSkipped::from_config(&default_config, r#"/both"#), r#"/both"#.to_string(),None,None,None,None,None);
+    request.enrichment = Some(serde_json::from_str(r#"{"client_typology": {"version": "", "common": "", "scores": {"ai_crawler":200,"human":51}}}"#).expect("cannot deserialize"));
+    
+    let request_configured = Request::rebuild_with_config(&router.config, &request);
+    let matched = router.match_request(&request_configured);
+    let traces = router.trace_request(&request_configured);
+    let routes_traces = Trace::<Rule>::get_routes_from_traces(&traces);
+
+    assert_eq!(!matched.is_empty(), false);
+    assert_eq!(!routes_traces.is_empty(), false);
+
+}
+
+#[test]
+fn test_rule_client_typology_trigger_9() {
+    let _ = tracing_subscriber::fmt::try_init();
+
+    let router = setup_rule_client_typology_trigger();
+    let default_config = RouterConfig::default();
+    let mut request = Request::new(PathAndQueryWithSkipped::from_config(&default_config, r#"/unknown"#), r#"/unknown"#.to_string(),None,None,None,None,None);
+    request.enrichment = Some(serde_json::from_str(r#"{"client_typology": {"version": "", "common": "", "scores": {"human":100}}}"#).expect("cannot deserialize"));
+    
+    let request_configured = Request::rebuild_with_config(&router.config, &request);
+    let matched = router.match_request(&request_configured);
+    let traces = router.trace_request(&request_configured);
+    let routes_traces = Trace::<Rule>::get_routes_from_traces(&traces);
+
+    assert_eq!(!matched.is_empty(), false);
+    assert_eq!(!routes_traces.is_empty(), false);
+
+}
+
 fn setup_rule_date_trigger_after() -> Router<Rule> {
     let config: RouterConfig = serde_json::from_str(r#"{"always_match_any_host":false,"ignore_all_query_parameters":false,"ignore_header_case":false,"ignore_host_case":false,"ignore_marketing_query_params":true,"ignore_path_and_query_case":false,"ignore_query_param_order":true,"marketing_query_params":["utm_source","utm_medium","utm_campaign","utm_term","utm_content"],"pass_marketing_query_params_to_target":true}"#).expect("cannot deserialize");
     let mut router = Router::<Rule>::from_config(config);
