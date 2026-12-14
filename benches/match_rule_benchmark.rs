@@ -9,7 +9,7 @@ use redirectionio::{
     RouterConfig,
     action::{Action, UnitTrace},
     api::{Rule, RulesMessage},
-    http::Request,
+    http::{ClientTypologyEnrichment, Enrichment, Request},
     router::Router,
 };
 
@@ -104,6 +104,45 @@ fn match_rule_in_200k(c: &mut Criterion) {
     group.bench_function("match_rule_in_200k", |b| {
         b.iter(|| {
             router.match_request(&request);
+        });
+    });
+
+    group.finish();
+}
+
+fn match_client_typology_rule_in_200k(c: &mut Criterion) {
+    let config = RouterConfig::default();
+    let mut router = create_router("../bench-files/large-rules-200k.json.gz".to_string(), &config);
+    let path = "/sites/default/files/image-gallery/lowtideonuseppaimage000000edited_0.jpg";
+
+    router.insert(
+        Rule::from_json(&format!(
+            r#"{{"id":"client-typology","rank":0,"source":{{"host":"usharbors.com","path":"{path}","client_typology":[{{"greater_than":{{"typology":"ai_crawler","score":178}}}}]}},"target":null,"status_code":403,"body_filters":null,"header_filters":null}}"#
+        ))
+        .expect("Cannot deserialize"),
+    );
+    router.cache(None);
+
+    let mut request = Request::from_config(&config, path.to_string(), Some("usharbors.com".to_string()), None, None, None, None);
+    let without_scores = request.clone();
+    request.enrichment = Some(Enrichment {
+        client_typology: Some(ClientTypologyEnrichment {
+            scores: [("ai_crawler".to_string(), 200), ("human".to_string(), 10)].into(),
+            ..Default::default()
+        }),
+    });
+
+    let mut group = c.benchmark_group("match_client_typology_rule_in_200k");
+    group.sample_size(10);
+
+    group.bench_function("with_scores", |b| {
+        b.iter(|| {
+            router.match_request(&request);
+        });
+    });
+    group.bench_function("without_scores", |b| {
+        b.iter(|| {
+            router.match_request(&without_scores);
         });
     });
 
@@ -223,6 +262,7 @@ criterion_group!(
     no_match_bench,
     no_match_cache_bench,
     match_rule_in_200k,
+    match_client_typology_rule_in_200k,
     build_action_rule_in_200k,
     impact,
 );
