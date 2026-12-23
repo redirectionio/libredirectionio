@@ -8362,7 +8362,7 @@ fn setup_marker_type_integer() -> Router<Rule> {
     let route_2: Rule = serde_json::from_str(r#"{"id":"integer-min-max-rule","markers":[{"name":"marker","regex":"(4[2-9]|[5-9][0-9]|[1-9][0-9]{2}|1[0-2][0-9]{2}|13[0-2][0-9]|133[0-7])"}],"rank":0,"source":{"path":"/integer-min-max/from/@marker"},"status_code":302,"target":"/integer-min-max/target/@marker"}"#).expect("cannot deserialize");
     router.insert(route_2);
 
-    let route_3: Rule = serde_json::from_str(r#"{"id":"integer-min-rule","markers":[{"name":"marker","regex":"[1-3][0-9]{2,}|4([1-1][0-9]{1,}|[2-9][0-9]*)|[5-9][0-9]{1,}"}],"rank":0,"source":{"path":"/integer-min/from/@marker"},"status_code":302,"target":"/integer-min/target/@marker"}"#).expect("cannot deserialize");
+    let route_3: Rule = serde_json::from_str(r#"{"id":"integer-min-rule","markers":[{"name":"marker","regex":"(42|4[3-9]|[5-9][0-9]{1}|[1-9][0-9]{2,})"}],"rank":0,"source":{"path":"/integer-min/from/@marker"},"status_code":302,"target":"/integer-min/target/@marker"}"#).expect("cannot deserialize");
     router.insert(route_3);
 
     let route_4: Rule = serde_json::from_str(r#"{"id":"integer-rule","markers":[{"name":"marker","regex":"[0-9]+"}],"rank":0,"source":{"path":"/integer/from/@marker"},"status_code":302,"target":"/integer/target/@marker"}"#).expect("cannot deserialize");
@@ -8475,6 +8475,36 @@ fn test_marker_type_integer_5() {
 
     let router = setup_marker_type_integer();
     let default_config = RouterConfig::default();
+    let request = Request::new(PathAndQueryWithSkipped::from_config(&default_config, r#"/integer-min/from/400"#), r#"/integer-min/from/400"#.to_string(),None,None,None,None,None);
+    
+    let request_configured = Request::rebuild_with_config(&router.config, &request);
+    let matched = router.match_request(&request_configured);
+    let traces = router.trace_request(&request_configured);
+    let routes_traces = Trace::<Rule>::get_routes_from_traces(&traces);
+
+    assert_eq!(!matched.is_empty(), true);
+    assert_eq!(!routes_traces.is_empty(), true);
+
+    let mut action = Action::from_routes_rule(matched, &request_configured, None);
+    let response_status_code = 0;
+
+    let action_status_code = action.get_status_code(response_status_code, None);
+    assert_eq!(action_status_code, 302);
+    let headers = action.filter_headers(Vec::new(), response_status_code, false, None);
+    assert_eq!(headers.len(), 1);
+
+    let target_header = headers.first().unwrap();
+    assert_eq!(target_header.name, "Location");
+    assert_eq!(target_header.value, r#"/integer-min/target/400"#);
+    assert_eq!(action.should_log_request(true, response_status_code, None), true);
+}
+
+#[test]
+fn test_marker_type_integer_6() {
+    let _ = tracing_subscriber::fmt::try_init();
+
+    let router = setup_marker_type_integer();
+    let default_config = RouterConfig::default();
     let request = Request::new(PathAndQueryWithSkipped::from_config(&default_config, r#"/integer-min/from/11"#), r#"/integer-min/from/11"#.to_string(),None,None,None,None,None);
     
     let request_configured = Request::rebuild_with_config(&router.config, &request);
@@ -8488,7 +8518,7 @@ fn test_marker_type_integer_5() {
 }
 
 #[test]
-fn test_marker_type_integer_6() {
+fn test_marker_type_integer_7() {
     let _ = tracing_subscriber::fmt::try_init();
 
     let router = setup_marker_type_integer();
@@ -8518,7 +8548,7 @@ fn test_marker_type_integer_6() {
 }
 
 #[test]
-fn test_marker_type_integer_7() {
+fn test_marker_type_integer_8() {
     let _ = tracing_subscriber::fmt::try_init();
 
     let router = setup_marker_type_integer();
@@ -8536,7 +8566,7 @@ fn test_marker_type_integer_7() {
 }
 
 #[test]
-fn test_marker_type_integer_8() {
+fn test_marker_type_integer_9() {
     let _ = tracing_subscriber::fmt::try_init();
 
     let router = setup_marker_type_integer();
@@ -8566,7 +8596,7 @@ fn test_marker_type_integer_8() {
 }
 
 #[test]
-fn test_marker_type_integer_9() {
+fn test_marker_type_integer_10() {
     let _ = tracing_subscriber::fmt::try_init();
 
     let router = setup_marker_type_integer();
@@ -8584,7 +8614,7 @@ fn test_marker_type_integer_9() {
 }
 
 #[test]
-fn test_marker_type_integer_10() {
+fn test_marker_type_integer_11() {
     let _ = tracing_subscriber::fmt::try_init();
 
     let router = setup_marker_type_integer();
